@@ -143,6 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
@@ -155,12 +156,24 @@ jobs:
           java-version: 25
           distribution: temurin
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build (${{ matrix.game_version }})
         shell: bash
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew :${{ matrix.game_version }}:buildAndCollect 2>&1
+          for attempt in 1 2 3 4; do
+            echo "Attempt $attempt for ${{ matrix.game_version }}"
+            if ./gradlew :${{ matrix.game_version }}:buildAndCollect 2>&1; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed, retrying in $((attempt * 15))s..." >&2
+            sleep $((attempt * 15))
+          done
+          echo "All build attempts failed" >&2
+          exit 1
 
       - name: Upload jars (${{ matrix.game_version }})
         uses: actions/upload-artifact@v7
