@@ -1,13 +1,13 @@
 package net.swilia.dailymenupanoramas.mixin;
 
 //? if <1.21.6 {
-/*import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(net.minecraft.client.gui.CubeMapRenderer.class)
 public class ModernCubeMapRendererMixin {}
-*///?} else {
+//?} else {
 
-import net.minecraft.client.gui.CubeMapRenderer;
+/*import net.minecraft.client.gui.CubeMapRenderer;
 import net.minecraft.client.texture.AbstractTexture;
 import net.minecraft.client.texture.TextureManager;
 import net.minecraft.util.Identifier;
@@ -25,5 +25,5 @@ public class ModernCubeMapRendererMixin {
         textureManager.registerTexture(base, (AbstractTexture) new DailyCubemapTexture(base));
         ci.cancel();
     }
-}
+}*/
 //?}

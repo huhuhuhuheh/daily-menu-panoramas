@@ -1,10 +1,10 @@
 package net.swilia.dailymenupanoramas.client;
 
 //? if <1.21.6 {
-/*public class DailyCubemapTexture {}
-*///?} else {
+public class DailyCubemapTexture {}
+//?} else {
 
-import net.minecraft.client.texture.CubemapTexture;
+/*import net.minecraft.client.texture.CubemapTexture;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.TextureContents;
 import net.minecraft.resource.ResourceManager;
@@ -84,5 +84,5 @@ public class DailyCubemapTexture extends CubemapTexture {
     private static Identifier faceId(Identifier baseId, String basePath, String suffix) {
         return Identifier.of(baseId.getNamespace(), basePath + suffix);
     }
-}
+}*/
 //?}

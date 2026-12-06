@@ -1,7 +1,7 @@
 package net.swilia.dailymenupanoramas.mixin;
 
 //? if <1.21.6 {
-/*import net.minecraft.util.Identifier;
+import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -14,10 +14,10 @@ public interface CubeMapRendererAccessor {
     @Mutable
     void dmp$setFaces(List<Identifier> faces);
 }
-*///?} else {
+//?} else {
 
-import org.spongepowered.asm.mixin.Mixin;
+/*import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(net.minecraft.client.gui.CubeMapRenderer.class)
-public interface CubeMapRendererAccessor {}
+public interface CubeMapRendererAccessor {}*/
 //?}

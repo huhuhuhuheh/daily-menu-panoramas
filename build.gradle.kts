@@ -59,22 +59,20 @@ tasks.withType<KotlinCompile>().configureEach {
 }
 
 tasks.processResources {
-    val props = buildMap {
-        fun register(key: String, value: String) {
-            inputs.property(key, value)
-            put(key, value)
-        }
-        register("version", project.version.toString())
-        register("minecraft", sc.properties["mod.mc_compat"] as String)
-        register("loader", Regex("\\d+\\.\\d+").find(sc.properties["deps.fabric_loader"] as String)!!.value)
-        register("kotlin_loader_version", sc.properties["deps.kotlin_loader"] as String)
-        register("modmenu_version", sc.properties["deps.modmenu"] as String)
-        register("yacl_version", sc.properties["deps.yacl"] as String)
-        register("java", requiredJava.majorVersion.toString())
-    }
+    val javaVer = requiredJava.majorVersion.toString()
+    val props = mapOf(
+        "version" to project.version.toString(),
+        "minecraft" to sc.properties["mod.mc_compat"] as String,
+        "loader" to Regex("\\d+\\.\\d+").find(sc.properties["deps.fabric_loader"] as String)!!.value,
+        "kotlin_loader_version" to sc.properties["deps.kotlin_loader"] as String,
+        "modmenu_version" to sc.properties["deps.modmenu"] as String,
+        "yacl_version" to sc.properties["deps.yacl"] as String,
+        "java" to javaVer,
+    )
+    inputs.properties(props)
     filteringCharset = "UTF-8"
     filesMatching("fabric.mod.json") { expand(props) }
-    filesMatching("*.mixins.json") { expand("java" to requiredJava.majorVersion.toString()) }
+    filesMatching("*.mixins.json") { expand("java" to javaVer) }
 }
 
 tasks.register<Copy>("buildAndCollect") {

@@ -4,10 +4,10 @@ import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.MinecraftClient
 import net.minecraft.client.texture.AbstractTexture
 //? if <1.21.6 {
-/*import net.minecraft.client.texture.NativeImage
+import net.minecraft.client.texture.NativeImage
 import net.minecraft.client.texture.NativeImageBackedTexture
 import net.minecraft.client.texture.TextureManager
-*///?}
+//?}
 import net.minecraft.util.Identifier
 import org.slf4j.LoggerFactory
 import java.io.File
@@ -140,7 +140,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
     /* Register resource pack panorama to the manager */
     private fun ensurePackFacesRegistered(candidate: PackCandidate) {
         //? if <1.21.6 {
-        /*val key = "${candidate.owner}|${candidate.ns}:${candidate.path}"
+        val key = "${candidate.owner}|${candidate.ns}:${candidate.path}"
         if (registeredPackPanoramas.contains(key)) return
 
         val packFolder = FabricLoader.getInstance().getGameDir().resolve("resourcepacks").resolve(candidate.owner).toFile()
@@ -172,7 +172,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
             registeredPackPanoramas.add(key)
             LOGGER.info("Registered resource pack panorama faces '$key' (dir '${listDir.absolutePath}')")
         }
-        *///?}
+        //?}
     }
 
     fun ensureCurrentPackRegistered() {
@@ -218,7 +218,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
 
     fun preloadPackFaceTextures() {
         //? if <1.21.6 {
-        /*val candidate = selectPackCandidate() ?: return
+        val candidate = selectPackCandidate() ?: return
         val packFolder = FabricLoader.getInstance().getGameDir().resolve("resourcepacks").resolve(candidate.owner).toFile()
         val assetsBase = packFolder.resolve("assets/${candidate.ns}")
         val probes = listOf(
@@ -244,7 +244,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
             }
         }
         LOGGER.info("Preloaded {} pack panorama faces (pack '{}')", loadedPackFaceTextures.size, candidate.owner)
-        *///?}
+        //?}
     }
 
     fun ensurePackFaceTexture(id: Identifier): AbstractTexture {

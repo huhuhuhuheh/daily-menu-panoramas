@@ -141,6 +141,9 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.skip == 'false'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -152,18 +155,20 @@ jobs:
           java-version: 25
           distribution: temurin
 
-      - name: Build
+      - name: Build (${{ matrix.game_version }})
         shell: bash
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew buildAndCollect 2>&1
+          ./gradlew :${{ matrix.game_version }}:buildAndCollect 2>&1
 
-      - name: Upload jars
+      - name: Upload jars (${{ matrix.game_version }})
         uses: actions/upload-artifact@v7
         with:
-          name: jars
-          path: build/libs/${{ needs.prepare.outputs.version }}/
+          name: jars-${{ matrix.game_version }}
+          path: |
+            build/libs/${{ needs.prepare.outputs.version }}/*+${{ matrix.game_version }}.jar
+            build/libs/${{ needs.prepare.outputs.version }}/*+${{ matrix.game_version }}-sources.jar
 
   publish-platforms:
     needs: [prepare, build]
@@ -176,7 +181,7 @@ jobs:
       - name: Download jars
         uses: actions/download-artifact@v8
         with:
-          name: jars
+          name: jars-${{ matrix.game_version }}
           path: build/libs/${{ needs.prepare.outputs.version }}
 
       - name: Download changelog
@@ -229,8 +234,9 @@ jobs:
       - name: Download jars
         uses: actions/download-artifact@v8
         with:
-          name: jars
+          pattern: jars-*
           path: build/libs/${{ needs.prepare.outputs.version }}
+          merge-multiple: true
 
       - name: Download changelog
         uses: actions/download-artifact@v8
@@ -256,8 +262,9 @@ jobs:
       - name: Download jars
         uses: actions/download-artifact@v8
         with:
-          name: jars
+          pattern: jars-*
           path: build/libs/${{ needs.prepare.outputs.version }}
+          merge-multiple: true
 
       - name: Download changelog
         uses: actions/download-artifact@v8
