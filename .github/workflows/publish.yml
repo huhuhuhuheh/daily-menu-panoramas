@@ -234,7 +234,7 @@ jobs:
             build/libs/${{ needs.prepare.outputs.version }}/*+${{ matrix.game_version }}-sources.jar
           primary-file: ${{ steps.jar.outputs.primary }}
           dependencies: |
-            fabric(required){modrinth:P7dR8mSH}{curseforge:306612}
+            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
             fabric-language-kotlin(required){modrinth:Ha28R6CL}{curseforge:308769}
 
   publish-github:
