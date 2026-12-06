@@ -56,7 +56,7 @@ jobs:
           MCVER=""
           if [ -n "$PR_NUMBER" ]; then
             PR_BODY=$(gh pr view "$PR_NUMBER" --json body --jq '.body // ""')
-            MCVER=$(echo "$PR_BODY" | grep '^mcver=' | head -1 | cut -d= -f2)
+            MCVER=$(echo "$PR_BODY" | grep -m1 '^mcver=' | cut -d= -f2 || true)
           fi
 
           if [ -n "$MCVER" ]; then
