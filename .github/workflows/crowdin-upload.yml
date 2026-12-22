@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'src/main/resources/assets/daily_menu_panoramas/lang/en_us.json'
+      - 'src/main/resources/assets/daily_menu_panoramas/telemetry.md'
+      - 'crowdin.yml'
 
 permissions:
   contents: read
