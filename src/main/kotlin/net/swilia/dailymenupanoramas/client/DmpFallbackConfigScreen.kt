@@ -47,10 +47,14 @@ class DmpFallbackConfigScreen(parent: Screen) :
     }
 
     private fun addHeader(label: DmpText) {
-        //? if <26.1 {
+        //? if <1.21.11 {
+        /* */
+        //?} else {
+        /*//? if <26.1 {
         this.body?.addHeader(label)
         //?} else {
-        /*this.list?.addHeader(label)
+        this.list?.addHeader(label)
+        //?}
         *///?}
     }
 
@@ -175,8 +179,18 @@ class DmpFallbackConfigScreen(parent: Screen) :
         labelFor: (String) -> DmpText,
         onChange: (String) -> Unit
     ): DmpWidget {
-        //? if <26.1 {
-        return CyclingButtonWidget.builder({ value: String -> labelFor(value) }, current)
+        //? if <1.21.11 {
+        return CyclingButtonWidget.builder<String> { value -> labelFor(value) }
+            .values(values)
+            .initially(current)
+            .tooltip { _: String -> tooltip(suffix) }
+            .build(0, 0, 150, 20, key(suffix)) { _, newValue ->
+                onChange(newValue)
+                saveNow()
+            }
+        //?} else {
+        /*//? if <26.1 {
+        return CyclingButtonWidget.builder<String>({ value -> labelFor(value) }, current)
             .values(values)
             .tooltip { _: String -> tooltip(suffix) }
             .build(0, 0, 150, 20, key(suffix)) { _, newValue ->
@@ -184,13 +198,14 @@ class DmpFallbackConfigScreen(parent: Screen) :
                 saveNow()
             }
         //?} else {
-        /*return CycleButton.builder({ value: String -> labelFor(value) }, current)
+        return CycleButton.builder<String>({ value -> labelFor(value) }, current)
             .withValues(values)
             .withTooltip { _: String -> tooltip(suffix) }
             .create(0, 0, 150, 20, key(suffix)) { _, newValue ->
                 onChange(newValue)
                 saveNow()
             }
+        //?}
         *///?}
     }
 

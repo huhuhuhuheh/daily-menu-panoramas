@@ -1,24 +1,5 @@
 package net.swilia.dailymenupanoramas.client
 
-//? if >=26.1 {
-import com.mojang.brigadier.arguments.IntegerArgumentType
-import com.mojang.brigadier.builder.LiteralArgumentBuilder
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
-import net.fabricmc.loader.api.FabricLoader
-import net.swilia.dailymenupanoramas.IrisBypass
-import net.minecraft.client.MinecraftClient
-import net.minecraft.text.ClickEvent
-import net.minecraft.text.Text
-import net.minecraft.world.entity.Entity
-import net.minecraft.world.entity.EquipmentSlot
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.player.Player
-import net.minecraft.world.item.ItemStack
-import org.slf4j.LoggerFactory
-//?}
-
 //? if <26.1 {
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
@@ -41,7 +22,26 @@ import net.minecraft.text.Text
 import net.minecraft.util.Identifier
 import org.lwjgl.glfw.GLFW
 import org.slf4j.LoggerFactory
+//?} else {
+/*import com.mojang.brigadier.arguments.IntegerArgumentType
+import com.mojang.brigadier.builder.LiteralArgumentBuilder
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
+import net.fabricmc.loader.api.FabricLoader
+import net.swilia.dailymenupanoramas.IrisBypass
+import net.minecraft.client.MinecraftClient
+import net.minecraft.text.ClickEvent
+import net.minecraft.text.Text
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.EquipmentSlot
+import net.minecraft.world.entity.LivingEntity
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.item.ItemStack
+import org.slf4j.LoggerFactory
+*///?}
 
+//? if <26.1 {
 object PanoramaCapture {
     private const val SYNC_INTERVAL_TICKS = 40
     private const val BIND_TIMEOUT_MS = 20_000L
@@ -423,7 +423,11 @@ object PanoramaCapture {
         private fun captureFace(index: Int) {
             val file = java.io.File(dir, "panorama_$index.png")
             try {
-                net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.framebuffer, 1) { image ->
+                //? if <1.21.6 {
+                net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.framebuffer) { image ->
+                //?} else {
+                /*net.minecraft.client.util.ScreenshotRecorder.takeScreenshot(client.framebuffer, 1) { image ->
+                *///?}
                     net.minecraft.util.Util.getIoWorkerExecutor().execute {
                         try {
                             image.use { it.writeTo(file) }

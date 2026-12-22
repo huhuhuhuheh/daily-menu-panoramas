@@ -9,5 +9,17 @@ files:
         fr: fr_fr
         nl: nl_nl
         ru: ru_ru
+        sv-SE: sv_se
+        uk: uk_ua
+  - source: /src/main/resources/assets/daily_menu_panoramas/telemetry.md
+    translation: /src/main/resources/assets/daily_menu_panoramas/telemetry_%locale_with_underscore%.md
+    languages_mapping:
+      locale_with_underscore:
+        de: de_de
+        es-ES: es_es
+        fr: fr_fr
+        nl: nl_nl
+        ru: ru_ru
+        sv-SE: sv_se
         uk: uk_ua
 escape_quotes: 0

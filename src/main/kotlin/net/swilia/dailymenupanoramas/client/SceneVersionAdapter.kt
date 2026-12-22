@@ -52,7 +52,11 @@ object SceneVersionAdapter {
         }
     }
 
-    private fun currentVersion(): String = SharedConstants.getGameVersion().name()
+    //? if <1.21.6 {
+    private fun currentVersion(): String = SharedConstants.getGameVersion().getName()
+    //?} else {
+    /*private fun currentVersion(): String = SharedConstants.getGameVersion().name()
+    *///?}
 
     private fun currentDataVersion(): Int = SharedConstants.WORLD_VERSION
 

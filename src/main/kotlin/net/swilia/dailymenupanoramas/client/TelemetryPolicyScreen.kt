@@ -55,7 +55,10 @@ class TelemetryPolicyScreen(private val parent: Screen?) : Screen(Text.translata
 
     private fun loadMarkdown(): String {
         return try {
-            val resource = client?.resourceManager?.getResource(Identifier.of("daily_menu_panoramas", "telemetry.md"))?.orElse(null)
+            val name = Telemetry.telemetryMarkdownName(client?.options?.language)
+            val manager = client?.resourceManager
+            val resource = manager?.getResource(Identifier.of("daily_menu_panoramas", name))?.orElse(null)
+                ?: manager?.getResource(Identifier.of("daily_menu_panoramas", "telemetry.md"))?.orElse(null)
             resource?.inputStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
         } catch (_: Exception) {
             ""
@@ -150,7 +153,10 @@ class TelemetryPolicyScreen(private val parent: Screen?) : Screen(Text.translata
 
     private fun loadMarkdown(): String {
         return try {
-            val resource = this.minecraft.resourceManager.getResource(Identifier.of("daily_menu_panoramas", "telemetry.md")).orElse(null)
+            val name = Telemetry.telemetryMarkdownName(this.minecraft.options.languageCode)
+            val manager = this.minecraft.resourceManager
+            val resource = manager.getResource(Identifier.of("daily_menu_panoramas", name)).orElse(null)
+                ?: manager.getResource(Identifier.of("daily_menu_panoramas", "telemetry.md")).orElse(null)
             resource?.open()?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
         } catch (_: Exception) {
             ""

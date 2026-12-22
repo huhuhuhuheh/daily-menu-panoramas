@@ -7,6 +7,11 @@ import org.apache.logging.log4j.LogManager
 object Telemetry {
     private val LOGGER = LogManager.getLogger("DailyMenuPanoramasTelemetry")
 
+    fun telemetryMarkdownName(language: String?): String {
+        val lang = language?.lowercase()?.replace('-', '_')
+        return if (lang.isNullOrEmpty() || lang == "en_us") "telemetry.md" else "telemetry_$lang.md"
+    }
+
     @Volatile
     private var initialized = false
 
