@@ -1,5 +1,8 @@
 package net.swilia.dailymenupanoramas.mixin;
 
+//? if >=26.4 {
+/*public class CubemapTextureMixin {}
+*///?} else {
 //? if <1.21.6 {
 import org.spongepowered.asm.mixin.Mixin;
 
@@ -45,4 +48,5 @@ public class CubemapTextureMixin {
         return TextureContents.load(manager, id);
     }
 }*/
+//?}
 //?}

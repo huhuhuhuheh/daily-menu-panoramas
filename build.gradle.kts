@@ -40,6 +40,8 @@ dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
     modImplementation("dev.isxander:yet-another-config-lib:${sc.properties["deps.yacl"]}")
     modImplementation("maven.modrinth:mOgUt4GM:${sc.properties["deps.modmenu"]}")
+
+    include(implementation("io.sentry:sentry:8.16.0")!!)
 }
 
 java {
@@ -73,6 +75,30 @@ tasks.processResources {
     filteringCharset = "UTF-8"
     filesMatching("fabric.mod.json") { expand(props) }
     filesMatching("*.mixins.json") { expand("java" to javaVer) }
+
+    val dsnFromEnv = System.getenv("DMP_SENTRY_DSN") ?: System.getenv("SENTRY_DSN")
+    val dsnFromFile = run {
+        val f = rootProject.file(".env")
+        if (!f.exists()) null else {
+            f.readLines().asSequence()
+                .map { it.trim() }
+                .filter { it.isNotBlank() && !it.startsWith("#") && !it.startsWith(";") }
+                .map { it.removePrefix("export ").trim() }
+                .firstOrNull { it.startsWith("DMP_SENTRY_DSN=") || it.startsWith("SENTRY_DSN=") }
+                ?.substringAfter("=", "")
+                ?.trim()
+                ?.trim('"')
+                ?.trim('\'')
+                ?.takeIf { it.isNotBlank() }
+        }
+    }
+    val dsn = (dsnFromEnv ?: dsnFromFile ?: "").trim()
+    inputs.property("dmpSentryDsn", dsn)
+    doLast {
+        val outDir = destinationDir.resolve("assets/daily_menu_panoramas")
+        outDir.mkdirs()
+        File(outDir, "sentry_dsn.txt").writeText(dsn, Charsets.UTF_8)
+    }
 }
 
 tasks.register<Copy>("buildAndCollect") {

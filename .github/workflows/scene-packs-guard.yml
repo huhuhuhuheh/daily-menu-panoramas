@@ -1,0 +1,162 @@
+name: Scene Packs Guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '**/*.nbt.gz'
+      - 'tools/scene_packs.py'
+      - '.github/workflows/scene-packs-guard.yml'
+  push:
+    branches: ['**']
+    paths:
+      - '**/*.nbt.gz'
+      - 'tools/scene_packs.py'
+      - '.github/workflows/scene-packs-guard.yml'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: scene-packs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout PR head branch (same-repo PRs)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin "${{ github.event.pull_request.head.ref }}"
+          git checkout -B "${{ github.event.pull_request.head.ref }}" "origin/${{ github.event.pull_request.head.ref }}"
+
+      - name: Detect scenes with resource packs
+        id: detect
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILES=$(python3 tools/scene_packs.py find || true)
+          if [ -z "$FILES" ]; then
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No lobby scenes with resource packs, all good"
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "files<<EOF"
+              echo "$FILES"
+              echo "EOF"
+              echo "files_oneline<<EOF"
+              echo "$FILES" | paste -sd' ' -
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+            echo "Scenes that carry resource packs:"
+            echo "$FILES"
+          fi
+
+      - name: Commit fix to PR
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.detect.outputs.found == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/scene_packs.py strip ${{ steps.detect.outputs.files_oneline }}
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "PolyPlus resource pack dropper"
+            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          else
+            echo "Files already clean; nothing to commit."
+          fi
+          BODY=$'<!-- dmp-scene-packs -->\nFound resource packs in the scene(s) and stripped them.'
+          NUMBER="${{ github.event.pull_request.number }}"
+          REPO="${{ github.repository }}"
+          EXISTING=$(gh api "repos/$REPO/issues/$NUMBER/comments" --jq '.[] | select(.body | contains("<!-- dmp-scene-packs -->")) | .id' | head -n 1 || true)
+          if [ -n "$EXISTING" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$EXISTING" -f body="$BODY" >/dev/null
+          else
+            gh pr comment "$NUMBER" --body "$BODY" >/dev/null
+          fi
+
+      - name: Comment instructions
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && steps.detect.outputs.found == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILES_LIST="${{ steps.detect.outputs.files }}"
+          FILES_ONELINE="${{ steps.detect.outputs.files_oneline }}"
+          {
+            echo '<!-- dmp-scene-packs -->'
+            echo 'We detected that the scene has a resource pack(s) that will most likely be flagged by PolyPlus'
+            echo ''
+            echo 'Before it can be merged you might need to run this command to remove it, then push again (or go to the world of the scene take and do it without any resource pack)'
+            echo ''
+            echo 'Affected scene(s):'
+            echo "$FILES_LIST" | sed 's/^/- /'
+            echo ''
+            echo 'Linux:'
+            echo "python3 tools/scene_packs.py strip $FILES_ONELINE"
+            echo ''
+            echo 'Windows:'
+            echo "py tools\\scene_packs.py strip $FILES_ONELINE"
+          } > body.md
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file body.md >/dev/null || echo "could not comment (fork token is read-only)"
+
+      - name: Open fix PR (push to default branch)
+        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.detect.outputs.found == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BR="scene-packs-fix-${GITHUB_RUN_ID}"
+          git checkout -B "$BR"
+          python3 tools/scene_packs.py strip ${{ steps.detect.outputs.files_oneline }}
+          if git diff --quiet; then
+            echo "nothing to fix"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "drop resource packs from lobby scene(s)"
+          git push origin "$BR"
+          git checkout -- .
+          BODY=$'<!-- dmp-scene-packs -->\nFound resource packs in the scene(s) and stripped them'
+          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$BR" \
+            --title "remove resource packs from lobby scene(s)" \
+            --body "$BODY"
+
+      - name: Report commands (other branches)
+        if: github.event_name == 'push' && github.ref != format('refs/heads/{0}', github.event.repository.default_branch) && steps.detect.outputs.found == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILES_LIST="${{ steps.detect.outputs.files }}"
+          FILES_ONELINE="${{ steps.detect.outputs.files_oneline }}"
+          {
+            echo '<!-- dmp-scene-packs -->'
+            echo 'We detected that the scene has a resource pack(s) that will most likely be flagged by PolyPlus'
+            echo ''
+            echo 'Before it can be merged you might need to run this command to remove it, then push again (or go to the world of the scene take and do it without any resource pack)'
+            echo ''
+            echo 'Affected scene(s):'
+            echo "$FILES_LIST" | sed 's/^/- /'
+            echo ''
+            echo 'Linux:'
+            echo "python3 tools/scene_packs.py strip $FILES_ONELINE"
+            echo ''
+            echo 'Windows:'
+            echo "py tools\\scene_packs.py strip $FILES_ONELINE"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::Lobby scene(s) contain resource packs, run the strip command before merging (see job summary)"

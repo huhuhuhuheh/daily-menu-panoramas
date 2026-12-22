@@ -47,34 +47,36 @@ object PanoramaLogic {
 
         PanoramaConfig.load()
 
-        LOGGER.info("Panorama request → global=$global hemisphereSouth=$southernHemisphere period=$period")
+        debugOnTitle("Panorama request → global=$global hemisphereSouth=$southernHemisphere period=$period")
 
-        if ((month == Month.DECEMBER && day == 31) || (month == Month.JANUARY && day == 1)) {
-            LOGGER.info("Event override → New Year panorama")
-            return Identifier.of(MOD_ID, "textures/gui/title/background/events/newyear/panorama")
-        }
-        if (month == Month.DECEMBER) {
-            if (day == 23) {
-                LOGGER.info("Event override → Christmas 23 panorama")
-                return Identifier.of(MOD_ID, "textures/gui/title/background/events/christmas_23/panorama")
+        if (!PanoramaConfig.disableSeasonEvents) {
+            if ((month == Month.DECEMBER && day == 31) || (month == Month.JANUARY && day == 1)) {
+                debugOnTitle("Event override → New Year panorama")
+                return Identifier.of(MOD_ID, "textures/gui/title/background/events/newyear/panorama")
             }
-            if (day == 24) {
-                LOGGER.info("Event override → Christmas 24 panorama")
-                return Identifier.of(MOD_ID, "textures/gui/title/background/events/christmas_24/panorama")
+            if (month == Month.DECEMBER) {
+                if (day == 23) {
+                    debugOnTitle("Event override → Christmas 23 panorama")
+                    return Identifier.of(MOD_ID, "textures/gui/title/background/events/christmas_23/panorama")
+                }
+                if (day == 24) {
+                    debugOnTitle("Event override → Christmas 24 panorama")
+                    return Identifier.of(MOD_ID, "textures/gui/title/background/events/christmas_24/panorama")
+                }
+                if (day == 25) {
+                    debugOnTitle("Event override → Christmas 25 panorama")
+                    return Identifier.of(MOD_ID, "textures/gui/title/background/events/christmas_25/panorama")
+                }
             }
-            if (day == 25) {
-                LOGGER.info("Event override → Christmas 25 panorama")
-                return Identifier.of(MOD_ID, "textures/gui/title/background/events/christmas_25/panorama")
+            if (month == Month.OCTOBER && day == 31) {
+                debugOnTitle("Event override → Halloween panorama")
+                return Identifier.of(MOD_ID, "textures/gui/title/background/events/halloween/panorama")
             }
-        }
-        if (month == Month.OCTOBER && day == 31) {
-            LOGGER.info("Event override → Halloween panorama")
-            return Identifier.of(MOD_ID, "textures/gui/title/background/events/halloween/panorama")
         }
 
         if (!global) {
-            val season = monthToSeason(month, southernHemisphere)
-            LOGGER.info("Season (local) resolved → $season")
+            val season = if (PanoramaConfig.disableSeasonEvents) "numeric" else monthToSeason(month, southernHemisphere)
+            debugOnTitle("Season (local) resolved → $season")
             if (season == "numeric") {
                 val numericPeriod = if (PanoramaConfig.shouldBeRandomInsteadOfOneAtAday) {
                     Period.RANDOM
@@ -86,27 +88,27 @@ object PanoramaLogic {
                     }
                 }
                 val id = safeGetNumericPanoramaIdForPeriod(numericPeriod)
-                LOGGER.info("Numeric panorama resolved → $id")
+                debugOnTitle("Numeric panorama resolved → $id")
                 if (hasAllPanoramaFaces(id)) {
-                    LOGGER.info("Numeric panorama exists and is used")
+                    debugOnTitle("Numeric panorama exists and is used")
                     return id
                 }
                 LOGGER.warn("Numeric panorama missing faces, using fallback winter panorama")
                 return Identifier.of(MOD_ID, "textures/gui/title/background/seasons/winter/panorama")
             }
-            LOGGER.info("Season panorama returned → $season")
+            debugOnTitle("Season panorama returned → $season")
             return Identifier.of(MOD_ID, "textures/gui/title/background/seasons/$season/panorama")
         } else {
-            val season = monthToSeason(month, false)
-            LOGGER.info("Season (global) resolved → $season")
+            val season = if (PanoramaConfig.disableSeasonEvents) "numeric" else monthToSeason(month, false)
+            debugOnTitle("Season (global) resolved → $season")
             if (season == "numeric") {
                 if (PanoramaConfig.resourcePackMode != "disabled" && PanoramaConfig.resourcePackMode != "only_active") {
                     getResourcePackPanorama().let { pack ->
                         if (pack != null) {
-                            LOGGER.info("Resource pack panorama used → $pack (mode ${PanoramaConfig.resourcePackMode})")
+                            debugOnTitle("Resource pack panorama used → $pack (mode ${PanoramaConfig.resourcePackMode})")
                             return pack
                         }
-                        LOGGER.info("No resource pack panorama found, falling back (mode ${PanoramaConfig.resourcePackMode})")
+                        debugOnTitle("No resource pack panorama found, falling back (mode ${PanoramaConfig.resourcePackMode})")
                     }
                 }
                 val numericPeriod = if (PanoramaConfig.shouldBeRandomInsteadOfOneAtAday) {
@@ -119,17 +121,64 @@ object PanoramaLogic {
                     }
                 }
                 val id = safeGetNumericPanoramaIdForPeriod(numericPeriod)
-                LOGGER.info("Numeric panorama resolved → $id")
+                debugOnTitle("Numeric panorama resolved → $id")
                 if (hasAllPanoramaFaces(id)) {
-                    LOGGER.info("Numeric panorama exists and is used")
+                    debugOnTitle("Numeric panorama exists and is used")
                     return id
                 }
                 LOGGER.warn("Numeric panorama missing faces, using fallback winter panorama")
                 return Identifier.of(MOD_ID, "textures/gui/title/background/seasons/winter/panorama")
             }
-            LOGGER.info("Season panorama returned → $season")
+            debugOnTitle("Season panorama returned → $season")
             return Identifier.of(MOD_ID, "textures/gui/title/background/seasons/$season/panorama")
         }
+    }
+
+    private fun debugOnTitle(message: String) {
+        if (isOnTitleScreen()) LOGGER.debug(message)
+    }
+
+    private fun isOnTitleScreen(): Boolean {
+        return try {
+            val client = MinecraftClient.getInstance()
+            val screen = readMember(client, "getCurrentScreen", "getScreen", "currentScreen", "screen")
+            screen?.javaClass?.simpleName in MAIN_MENU_SCREENS
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private val MAIN_MENU_SCREENS = setOf(
+        "TitleScreen",
+        "PolyPlusLobbyScreen",
+        "PolyPlusMainMenuScreen"
+    )
+
+    private fun readMember(target: Any, vararg names: String): Any? {
+        val wanted = names.toSet()
+        var type: Class<*>? = target.javaClass
+        while (type != null) {
+            for (method in type.declaredMethods) {
+                if (method.parameterCount == 0 && wanted.contains(method.name)) {
+                    try {
+                        method.isAccessible = true
+                        return method.invoke(target)
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+            for (field in type.declaredFields) {
+                if (wanted.contains(field.name)) {
+                    try {
+                        field.isAccessible = true
+                        return field.get(target)
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+            type = type.superclass
+        }
+        return null
     }
 
     private data class PackCandidate(val ns: String, val path: String, val owner: String)
@@ -170,7 +219,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
         }
         if (registeredAny) {
             registeredPackPanoramas.add(key)
-            LOGGER.info("Registered resource pack panorama faces '$key' (dir '${listDir.absolutePath}')")
+            LOGGER.debug("Registered resource pack panorama faces '$key' (dir '${listDir.absolutePath}')")
         }
         //?}
     }
@@ -243,7 +292,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
                 LOGGER.warn("pack face preload {} failed: {}", id, e.message)
             }
         }
-        LOGGER.info("Preloaded {} pack panorama faces (pack '{}')", loadedPackFaceTextures.size, candidate.owner)
+        LOGGER.debug("Preloaded {} pack panorama faces (pack '{}')", loadedPackFaceTextures.size, candidate.owner)
         //?}
     }
 
@@ -321,7 +370,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
             }
 
             results[ns to folder] = PackCandidate(ns, folder, owner)
-            LOGGER.info("Panorama radar → '$owner' provides '$ns:$folder'")
+            LOGGER.debug("Panorama radar → '$owner' provides '$ns:$folder'")
         }
 
         fun handleDir(dir: File, owner: String) {
@@ -372,7 +421,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
 
         val result = results.values.toList()
         cachedResourcePackRadar = result
-        LOGGER.info("Resource pack panorama radar complete → ${result.size} candidates")
+        LOGGER.debug("Resource pack panorama radar complete → ${result.size} candidates")
         return result
     }
 
@@ -387,7 +436,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
         } else {
             radar
         }
-        LOGGER.info("Resource pack panorama mode → ${mode.uppercase()} (${pool.size} usable from ${radar.size} scanned)")
+        LOGGER.debug("Resource pack panorama mode → ${mode.uppercase()} (${pool.size} usable from ${radar.size} scanned)")
         if (pool.isEmpty()) return null
 
         val candidate = when (mode) {
@@ -399,7 +448,7 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
             else -> pool.random()
         }
         val id = Identifier.of(candidate.ns, candidate.path)
-        LOGGER.info("Resource pack panorama chosen → $id")
+        LOGGER.debug("Resource pack panorama chosen → $id")
         return id
     }
 
@@ -440,11 +489,11 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
 
     private fun discoverNumericPanoramaIndices(): List<Int> {
         cachedNumericIndices?.let {
-            LOGGER.info("Using cached numeric panorama list → $it")
+            LOGGER.debug("Using cached numeric panorama list → $it")
             return it
         }
 
-        LOGGER.info("Scanning for numeric panoramas up to $MAX_SCAN_INDEX with max $MAX_CONSECUTIVE_MISSES misses")
+        LOGGER.debug("Scanning for numeric panoramas up to $MAX_SCAN_INDEX with max $MAX_CONSECUTIVE_MISSES misses")
 
         val client = MinecraftClient.getInstance() ?: return emptyList()
         val rm = client.resourceManager
@@ -469,19 +518,19 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
             }
 
             if (exists) {
-                LOGGER.info("Found numeric panorama index → $i")
+                LOGGER.debug("Found numeric panorama index → $i")
                 found.add(i)
                 consecutiveMisses = 0
             } else {
                 consecutiveMisses++
-                LOGGER.info("Numeric panorama index $i missing ($consecutiveMisses misses)")
+                LOGGER.debug("Numeric panorama index $i missing ($consecutiveMisses misses)")
             }
 
             i++
         }
 
         val result = if (found.isNotEmpty()) found else (1..NUM_NUMERIC_PANORAMAS).toList()
-        LOGGER.info("Numeric panorama scan complete → $result")
+        LOGGER.debug("Numeric panorama scan complete → $result")
 
         cachedNumericIndices = result
         return result
@@ -518,9 +567,9 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
         }
 
         if (period == Period.RANDOM) {
-            LOGGER.info("Numeric panorama mode → RANDOM (Unseeded)")
+            LOGGER.debug("Numeric panorama mode → RANDOM (Unseeded)")
             val choice = indices.random()
-            LOGGER.info("Numeric panorama chosen → index $choice")
+            LOGGER.debug("Numeric panorama chosen → index $choice")
             return Identifier.of(MOD_ID, "textures/gui/title/background/numeric/$choice/panorama")
         }
 
@@ -532,18 +581,18 @@ private var cachedResourcePackRadar: List<PackCandidate>? = null
             else -> now.toEpochDay()
         }
 
-        LOGGER.info("Numeric panorama seed → $seed for period $period")
+        LOGGER.debug("Numeric panorama seed → $seed for period $period")
 
         val rnd = Random(seed)
         val choice = indices[rnd.nextInt(indices.size)]
 
-        LOGGER.info("Numeric panorama chosen → index $choice")
+        LOGGER.debug("Numeric panorama chosen → index $choice")
 
         return Identifier.of(MOD_ID, "textures/gui/title/background/numeric/$choice/panorama")
     }
 
     fun invalidateNumericCache() {
-        LOGGER.info("Numeric panorama cache invalidated")
+        LOGGER.debug("Numeric panorama cache invalidated")
         cachedNumericIndices = null
     }
 }

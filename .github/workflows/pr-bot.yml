@@ -1,0 +1,204 @@
+name: PR Bot
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  stats:
+    name: PR size and stats
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label and summarize pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const marker = '<!-- ehurl-pr-bot -->';
+            const { owner, repo } = context.repo;
+            const pull_number = context.payload.pull_request.number;
+
+            const { data: pr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number,
+            });
+
+            const additions = pr.additions || 0;
+            const deletions = pr.deletions || 0;
+            const changedFiles = pr.changed_files || 0;
+            const total = additions + deletions;
+
+            const sizeLabels = ['size/xs', 'size/s', 'size/m', 'size/l', 'size/xl'];
+            const areaLabels = [
+              'area/client',
+              'area/mixins',
+              'area/resources',
+              'area/ci',
+              'area/dependencies',
+            ];
+
+            const size = total <= 10
+              ? 'xs'
+              : total <= 100
+                ? 's'
+                : total <= 500
+                  ? 'm'
+                  : total <= 1000
+                    ? 'l'
+                    : 'xl';
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number,
+              per_page: 100,
+            });
+
+            const areas = new Set();
+            for (const file of files) {
+              const path = file.filename;
+
+              if (/^src\/main\/(kotlin|java)\/.+\/client\//.test(path)) {
+                areas.add('area/client');
+              }
+              if (/\/mixin\//.test(path) || /\.mixins\.json$/.test(path)) {
+                areas.add('area/mixins');
+              }
+              if (path.startsWith('src/main/resources/')) {
+                areas.add('area/resources');
+              }
+              if (path.startsWith('.github/')) {
+                areas.add('area/ci');
+              }
+              if (
+                /^(build\.gradle(\.kts)?|settings\.gradle(\.kts)?|stonecutter\.gradle\.kts|stonecutter\.properties\.toml|gradle\.properties|gradle\/.+\.(toml|properties))$/.test(path)
+              ) {
+                areas.add('area/dependencies');
+              }
+            }
+
+            const currentLabels = (pr.labels || []).map((label) => label.name);
+            const desiredLabels = [`size/${size}`, ...areas];
+
+            const sizeColors = {
+              xs: '2cbe4e',
+              s: '0e8a16',
+              m: 'fbca04',
+              l: 'd93f0b',
+              xl: 'b60205',
+            };
+            const areaColors = {
+              'area/client': '1d76db',
+              'area/mixins': '5319e7',
+              'area/resources': '0e8a16',
+              'area/ci': 'c2e0c6',
+              'area/dependencies': 'bfd4f2',
+            };
+
+            async function ensureLabel(name) {
+              try {
+                await github.rest.issues.getLabel({ owner, repo, name });
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+
+                const color = name.startsWith('size/')
+                  ? sizeColors[size]
+                  : areaColors[name] || 'ededed';
+
+                await github.rest.issues.createLabel({
+                  owner,
+                  repo,
+                  name,
+                  color,
+                  description: name.startsWith('size/')
+                    ? `Pull request size: ${name.slice(5).toUpperCase()}`
+                    : `Pull request touches ${name.slice(5)}`,
+                });
+              }
+            }
+
+            const staleLabels = currentLabels.filter((name) => {
+              if (sizeLabels.includes(name) && name !== `size/${size}`) {
+                return true;
+              }
+              return areaLabels.includes(name) && !areas.has(name);
+            });
+
+            for (const name of staleLabels) {
+              await github.rest.issues
+                .removeLabel({ owner, repo, issue_number: pull_number, name })
+                .catch(() => {});
+            }
+
+            for (const name of desiredLabels) {
+              await ensureLabel(name);
+            }
+
+            const labelsToAdd = desiredLabels.filter(
+              (name) => !currentLabels.includes(name),
+            );
+            if (labelsToAdd.length > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: pull_number,
+                labels: labelsToAdd,
+              });
+            }
+
+            const areaSummary = areas.size > 0
+              ? [...areas].sort().map((name) => `\`${name}\``).join(', ')
+              : 'none';
+
+            const largePrNote = total > 1000
+              ? '\n> This PR is very large. Consider splitting it into smaller PRs.'
+              : '';
+
+            const body = [
+              marker,
+              '### PR Bot',
+              '',
+              '| Metric | Value |',
+              '| --- | --- |',
+              `| Size | \`${size.toUpperCase()}\` (${total.toLocaleString()} changed lines) |`,
+              `| Additions | +${additions.toLocaleString()} |`,
+              `| Deletions | -${deletions.toLocaleString()} |`,
+              `| Files | ${changedFiles.toLocaleString()} |`,
+              `| Commits | ${(pr.commits || 0).toLocaleString()} |`,
+              `| Areas | ${areaSummary} |`,
+              `| Branch | \`${pr.head.ref}\` -> \`${pr.base.ref}\` |`,
+              largePrNote,
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: pull_number,
+              per_page: 100,
+            });
+            const existing = comments.find((comment) =>
+              comment.body && comment.body.includes(marker),
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: pull_number,
+                body,
+              });
+            }

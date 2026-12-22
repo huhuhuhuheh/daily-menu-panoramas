@@ -30,6 +30,11 @@ bin/
 
 *.DS_Store
 
+# python
+
+__pycache__/
+*.py[cod]
+
 # fabric
 
 run/
@@ -44,3 +49,10 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+# sentry
+sentry_dsn.txt
+sentry-dsn.txt
+.env.sentry
+.env.local
+.env

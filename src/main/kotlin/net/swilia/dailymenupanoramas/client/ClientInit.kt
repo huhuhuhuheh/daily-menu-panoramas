@@ -1,4 +1,4 @@
-package net.swilia.dailymenupanoramas.client
+﻿package net.swilia.dailymenupanoramas.client
 
 import net.fabricmc.api.ClientModInitializer
 

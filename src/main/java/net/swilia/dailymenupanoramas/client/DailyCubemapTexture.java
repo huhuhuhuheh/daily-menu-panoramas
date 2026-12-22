@@ -1,5 +1,8 @@
 package net.swilia.dailymenupanoramas.client;
 
+//? if >=26.4 {
+/*public class DailyCubemapTexture {}
+*///?} else {
 //? if <1.21.6 {
 public class DailyCubemapTexture {}
 //?} else {
@@ -32,7 +35,7 @@ public class DailyCubemapTexture extends CubemapTexture {
             base = base + "/panorama";
         }
 
-        LOGGER.info("Cubemap load → registered={} chosen={}", registeredId, chosen);
+        LOGGER.info("Cubemap load:' registered={} chosen={}", registeredId, chosen);
         TextureContents first = loadFace(manager, chosen, base, FACES[0]);
         try {
             NativeImage faceImage = first.image();
@@ -66,10 +69,10 @@ public class DailyCubemapTexture extends CubemapTexture {
         try {
             TextureContents contents = TextureContents.load(manager, faceId);
             NativeImage image = contents.image();
-            LOGGER.info("Cubemap face loaded → {} ({}x{})", faceId, image.getWidth(), image.getHeight());
+            LOGGER.info("Cubemap face loaded: ' {} ({}x{})", faceId, image.getWidth(), image.getHeight());
             return contents;
         } catch (IOException | RuntimeException e) {
-            LOGGER.error("Cubemap face load failed → {} ({})", faceId, e.toString());
+            LOGGER.error("Cubemap face load failed: ' {} ({})", faceId, e.toString());
             throw e;
         }
     }
@@ -85,4 +88,5 @@ public class DailyCubemapTexture extends CubemapTexture {
         return Identifier.of(baseId.getNamespace(), basePath + suffix);
     }
 }*/
+//?}
 //?}

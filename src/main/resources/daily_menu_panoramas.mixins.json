@@ -6,7 +6,11 @@
     "TitleScreenMixin",
     "CubeMapRendererMixin",
     "CubeMapRendererAccessor",
-    "ModernCubeMapRendererMixin"
+    "ModernCubeMapRendererMixin",
+    "DmpTakePanoramaMixin",
+    "IrisShadowCaptureMixin",
+    "IxerisWindowCaptureMixin",
+    "YaclDescriptionClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

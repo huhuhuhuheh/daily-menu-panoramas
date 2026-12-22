@@ -129,13 +129,28 @@ jobs:
           cat changelog-curse.txt
 
       - name: Upload changelog
+        id: changelog_artifact
         if: steps.meta.outputs.skip == 'false'
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: changelog
           path: |
             changelog.md
             changelog-curse.txt
+
+      - name: Fallback changelog to draft release (artifact storage full)
+        if: steps.meta.outputs.skip == 'false' && steps.changelog_artifact.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="v${{ steps.meta.outputs.version }}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --draft --title "Daily Menu Panoramas $TAG" \
+              --notes "GitHub Actions artifact storage is full. The assets on this release are the source of truth; Modrinth/CurseForge/git.gay download from here." || true
+          gh release upload "$TAG" changelog.md changelog-curse.txt --clobber
+          echo "::warning title=Artifact storage full::Changelog uploaded to draft release $TAG instead of Actions artifacts."
 
   build:
     needs: prepare
@@ -176,12 +191,30 @@ jobs:
           exit 1
 
       - name: Upload jars (${{ matrix.game_version }})
+        id: jars_artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: jars-${{ matrix.game_version }}
           path: |
             build/libs/${{ needs.prepare.outputs.version }}/*+${{ matrix.game_version }}.jar
             build/libs/${{ needs.prepare.outputs.version }}/*+${{ matrix.game_version }}-sources.jar
+
+      - name: Fallback jars to draft release (artifact storage full)
+        if: steps.jars_artifact.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="v${{ needs.prepare.outputs.version }}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --draft --title "Daily Menu Panoramas $TAG" \
+              --notes "GitHub Actions artifact storage is full. The assets on this release are the source of truth; Modrinth/CurseForge/git.gay download from here." || true
+          gh release upload "$TAG" \
+            build/libs/${{ needs.prepare.outputs.version }}/*+${{ matrix.game_version }}.jar \
+            build/libs/${{ needs.prepare.outputs.version }}/*+${{ matrix.game_version }}-sources.jar \
+            --clobber
+          echo "::warning title=Artifact storage full::[${{ matrix.game_version }}] jars uploaded to draft release $TAG instead of Actions artifacts."
 
   publish-platforms:
     needs: [prepare, build]
@@ -191,17 +224,41 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
-      - name: Download jars
+      - name: Download jars (artifact)
+        id: dl_jars
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           name: jars-${{ matrix.game_version }}
           path: build/libs/${{ needs.prepare.outputs.version }}
 
-      - name: Download changelog
+      - name: "Fallback: jars from draft release"
+        if: steps.dl_jars.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="v${{ needs.prepare.outputs.version }}"
+          DEST="build/libs/${{ needs.prepare.outputs.version }}"
+          mkdir -p "$DEST"
+          gh release download "$TAG" --pattern "*+${{ matrix.game_version }}.jar" --dir "$DEST" --clobber
+          gh release download "$TAG" --pattern "*+${{ matrix.game_version }}-sources.jar" --dir "$DEST" --clobber
+
+      - name: Download changelog (artifact)
+        id: dl_changelog
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           name: changelog
           path: .
+
+      - name: "Fallback: changelog from draft release"
+        if: steps.dl_changelog.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release download "v${{ needs.prepare.outputs.version }}" --pattern "changelog*" --dir . --clobber
 
       - name: Find primary jar
         id: jar
@@ -244,20 +301,55 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download jars
+      - name: Download jars (artifact)
+        id: dl_jars
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           pattern: jars-*
           path: build/libs/${{ needs.prepare.outputs.version }}
           merge-multiple: true
 
-      - name: Download changelog
+      - name: "Fallback: jars from draft release"
+        if: steps.dl_jars.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          DEST="build/libs/${{ needs.prepare.outputs.version }}"
+          mkdir -p "$DEST"
+          gh release download "v${{ needs.prepare.outputs.version }}" --pattern "*.jar" --dir "$DEST" --clobber || true
+
+      - name: Download changelog (artifact)
+        id: dl_changelog
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           name: changelog
           path: .
 
+      - name: "Fallback: changelog from draft release"
+        if: steps.dl_changelog.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release download "v${{ needs.prepare.outputs.version }}" --pattern "changelog.md" --dir . --clobber
+
+      - name: Detect existing release
+        id: rel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          if gh release view "v${{ needs.prepare.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to GitHub Releases
+        if: steps.rel.outputs.exists == 'false'
         uses: ehshit/ehmc-publish-action@v1.0.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -267,23 +359,58 @@ jobs:
           changelog-file: changelog.md
           files: build/libs/${{ needs.prepare.outputs.version }}/*
 
+      - name: Finalize draft release (artifact storage fallback)
+        if: steps.rel.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="v${{ needs.prepare.outputs.version }}"
+          gh release upload "$TAG" build/libs/${{ needs.prepare.outputs.version }}/* --clobber
+          gh release edit "$TAG" --draft=false \
+            --title "Daily Menu Panoramas $TAG" \
+            --notes-file changelog.md
+          echo "::notice title=Release published::All jars were already on $TAG, promoted it from draft to public."
+
   publish-gitgay:
     needs: [prepare, build, publish-platforms]
     if: needs.prepare.outputs.skip == 'false'
     runs-on: ubuntu-latest
     steps:
-      - name: Download jars
+      - name: Download jars (artifact)
+        id: dl_jars
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           pattern: jars-*
           path: build/libs/${{ needs.prepare.outputs.version }}
           merge-multiple: true
 
-      - name: Download changelog
+      - name: "Fallback: jars from draft release"
+        if: steps.dl_jars.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          DEST="build/libs/${{ needs.prepare.outputs.version }}"
+          mkdir -p "$DEST"
+          gh release download "v${{ needs.prepare.outputs.version }}" --pattern "*.jar" --dir "$DEST" --clobber || true
+
+      - name: Download changelog (artifact)
+        id: dl_changelog
+        continue-on-error: true
         uses: actions/download-artifact@v8
         with:
           name: changelog
           path: .
+
+      - name: "Fallback: changelog from draft release"
+        if: steps.dl_changelog.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          gh release download "v${{ needs.prepare.outputs.version }}" --pattern "changelog.md" --dir . --clobber
 
       - name: Publish to git.gay
         uses: akkuman/gitea-release-action@v1

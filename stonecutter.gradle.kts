@@ -3,10 +3,11 @@ stonecutter active "1.21.5" /* [SC] DO NOT EDIT */
 stonecutter parameters {
     replacements {
         string(current.parsed >= "26.1") {
+            replace("takePanorama", "grabPanoramixScreenshot")
+            replace("ClientCommandManager", "ClientCommands")
             replace("net.minecraft.client.gui.screen.", "net.minecraft.client.gui.screens.")
             replace("net.minecraft.client.texture.TextureManager", "net.minecraft.client.renderer.texture.TextureManager")
             replace("net.minecraft.client.texture.NativeImageBackedTexture", "net.minecraft.client.renderer.texture.NativeImageBackedTexture")
-            replace("net.minecraft.client.texture.AbstractTexture", "net.minecraft.client.renderer.texture.AbstractTexture")
             replace("net.minecraft.client.texture.TextureContents", "net.minecraft.client.renderer.texture.TextureContents")
             replace("net.minecraft.client.texture.MipmapStrategy", "net.minecraft.client.renderer.texture.MipmapStrategy")
             replace("net.minecraft.client.resource.metadata.TextureResourceMetadata", "net.minecraft.client.resources.metadata.texture.TextureMetadataSection")
@@ -41,10 +42,18 @@ stonecutter parameters {
             replace("renderPanoramaBackground", "renderPanorama")
             replace("addDrawableChild", "addRenderableWidget")
             replace("clearChildren", "clearWidgets")
-            replace("ButtonWidget", "Button")
+            replace("net.minecraft.client.gui.widget.ButtonWidget", "net.minecraft.client.gui.components.Button")
+            replace("ButtonWidget.builder", "Button.builder")
             replace("textRenderer", "font")
             replace("Formatting.", "ChatFormatting.")
             replace("Text.", "Component.")
+        }
+        string(current.parsed >= "26.1" && current.parsed < "26.4") {
+            replace("net.minecraft.client.texture.AbstractTexture", "net.minecraft.client.renderer.texture.AbstractTexture")
+        }
+        string(current.parsed >= "26.4") {
+            replace("net.minecraft.client.texture.AbstractTexture", "net.minecraft.client.renderer.texture.TextureHandle")
+            replace("AbstractTexture", "TextureHandle")
         }
     }
 }

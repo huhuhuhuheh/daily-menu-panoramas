@@ -10,7 +10,7 @@ private val YACL_IDS = arrayOf("yet_another_config_lib_v3", "yet_another_config_
 class ModMenuIntegration : ModMenuApi {
     override fun getModConfigScreenFactory(): ConfigScreenFactory<*> {
         if (YACL_IDS.none { FabricLoader.getInstance().isModLoaded(it) }) {
-            return ConfigScreenFactory { null }
+            return ConfigScreenFactory { parent: Screen -> DmpFallbackConfigScreen(parent) }
         }
         return ConfigScreenFactory { parent: Screen -> buildYaclScreen(parent) }
     }
