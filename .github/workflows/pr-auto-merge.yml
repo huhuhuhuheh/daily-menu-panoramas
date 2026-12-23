@@ -1,7 +1,7 @@
 name: Auto Merge New Version
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -20,22 +20,24 @@ jobs:
 
       - name: Check author
         id: author
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          if [ "${{ github.event.pull_request.user.login }}" != "huhuhuhuheh" ]; then
+          if [ "$PR_AUTHOR" != "huhuhuhuheh" ]; then
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Close PR from non-owner
-        if: steps.author.outputs.ok == 'false'
+        if: steps.author.outputs.ok == 'false' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          PR=${{ github.event.pull_request.number }}
-          gh pr comment $PR --body "Amazingly, you are not the owner of this repo!"
-          gh pr close $PR
-          gh pr lock $PR
+          gh pr comment "$PR_NUMBER" --body "Amazingly, you are not the owner of this repo!"
+          gh pr close "$PR_NUMBER"
+          gh pr lock "$PR_NUMBER"
 
       - name: Verify version bump
         if: steps.author.outputs.ok == 'true'

@@ -21,12 +21,12 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Check if gradle.properties changed
+      - name: Check if dependency files changed
         id: props
         run: |
           git fetch origin ${{ github.event.pull_request.base.ref }}
           CHANGED=$(git diff --name-only origin/${{ github.event.pull_request.base.ref }}...HEAD || true)
-          if echo "$CHANGED" | grep -Eq "^(gradle\.properties|gradle/wrapper/gradle-wrapper\.properties)$"; then
+          if echo "$CHANGED" | grep -Eq "^(gradle\.properties|gradle/wrapper/gradle-wrapper\.properties|stonecutter\.properties\.toml)$"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
