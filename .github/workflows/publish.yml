@@ -115,9 +115,14 @@ jobs:
       - name: Generate changelog
         if: steps.meta.outputs.skip == 'false'
         run: |
-          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          CURRENT_TAG=$(git describe --tags --exact-match HEAD 2>/dev/null || echo "")
+          if [ -n "$CURRENT_TAG" ]; then
+            PREV_TAG=$(git describe --tags --abbrev=0 --exclude="$CURRENT_TAG" 2>/dev/null || echo "")
+          else
+            PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          fi
           if [ -z "$PREV_TAG" ]; then
-            RANGE="main"
+            RANGE="HEAD"
           else
             RANGE="$PREV_TAG..HEAD"
           fi
