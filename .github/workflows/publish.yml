@@ -6,7 +6,6 @@ on:
     paths:
       - 'stonecutter.properties.toml'
       - 'ver.txt'
-      - '.github/workflows/publish.yml'
     tags:
       - 'v*'
 
@@ -16,7 +15,7 @@ permissions:
 
 jobs:
   prepare:
-    if: github.actor == 'huhuhuhuheh'
+    if: github.actor == 'huhuhuhuheh' && !contains(github.event.head_commit.message || '', 'renovate/')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
