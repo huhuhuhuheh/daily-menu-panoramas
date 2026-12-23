@@ -15,6 +15,70 @@
     "labels": ["security"]
   },
   "osvVulnerabilityAlerts": true,
+
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Fabric Loader",
+      "managerFilePatterns": ["/^stonecutter\\.properties\\.toml$/"],
+      "matchStrings": ["deps\\.fabric_loader\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "fabric-loader",
+      "packageNameTemplate": "net.fabricmc:fabric-loader",
+      "datasourceTemplate": "maven",
+      "versioningTemplate": "maven"
+    },
+    {
+      "customType": "regex",
+      "description": "Fabric Language Kotlin",
+      "managerFilePatterns": ["/^stonecutter\\.properties\\.toml$/"],
+      "matchStrings": ["deps\\.kotlin_loader\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "fabric-language-kotlin",
+      "packageNameTemplate": "net.fabricmc:fabric-language-kotlin",
+      "datasourceTemplate": "maven",
+      "versioningTemplate": "maven"
+    },
+    {
+      "customType": "regex",
+      "description": "Yarn mappings",
+      "managerFilePatterns": ["/^stonecutter\\.properties\\.toml$/"],
+      "matchStrings": ["deps\\.yarn\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "yarn",
+      "packageNameTemplate": "net.fabricmc:yarn",
+      "datasourceTemplate": "maven",
+      "versioningTemplate": "maven"
+    },
+    {
+      "customType": "regex",
+      "description": "Fabric API",
+      "managerFilePatterns": ["/^stonecutter\\.properties\\.toml$/"],
+      "matchStrings": ["deps\\.fabric_api\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "fabric-api",
+      "packageNameTemplate": "net.fabricmc.fabric-api:fabric-api",
+      "datasourceTemplate": "maven",
+      "versioningTemplate": "maven"
+    },
+    {
+      "customType": "regex",
+      "description": "Mod Menu (Modrinth maven)",
+      "managerFilePatterns": ["/^stonecutter\\.properties\\.toml$/"],
+      "matchStrings": ["deps\\.modmenu\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "modmenu",
+      "packageNameTemplate": "maven.modrinth:mOgUt4GM",
+      "datasourceTemplate": "maven",
+      "versioningTemplate": "maven"
+    },
+    {
+      "customType": "regex",
+      "description": "Yet Another Config Lib",
+      "managerFilePatterns": ["/^stonecutter\\.properties\\.toml$/"],
+      "matchStrings": ["deps\\.yacl\\s*=\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "yet-another-config-lib",
+      "packageNameTemplate": "dev.isxander:yet-another-config-lib",
+      "datasourceTemplate": "maven",
+      "versioningTemplate": "maven"
+    }
+  ],
+
   "packageRules": [
     {
       "matchPackageNames": ["com.mojang:minecraft"],
@@ -36,9 +100,35 @@
       "registryUrls": ["https://api.modrinth.com/maven"]
     },
     {
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["net.fabricmc:fabric-language-kotlin"],
+      "allowedVersions": "/\\+kotlin\\.2\\.3\\./"
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["net.fabricmc:yarn"],
+      "allowedVersions": "/^{{{replace '\\+.*$' '' currentVersion}}}\\+/"
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["net.fabricmc.fabric-api:fabric-api", "dev.isxander:yet-another-config-lib"],
+      "allowedVersions": "/\\+{{{replace '^[^+]+\\+' '' currentVersion}}}$/"
+    },
+    {
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["maven.modrinth:mOgUt4GM"],
+      "allowedVersions": "/^{{{major}}}\\./"
+    },
+    {
       "matchUpdateTypes": ["minor", "patch"],
       "matchManagers": ["gradle"],
       "groupName": "gradle dependencies",
+      "recreateWhen": "never"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "matchManagers": ["custom.regex"],
+      "groupName": "stonecutter dependencies",
       "recreateWhen": "never"
     },
     {
