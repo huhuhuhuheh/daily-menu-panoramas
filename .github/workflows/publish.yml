@@ -278,7 +278,7 @@ jobs:
           echo "primary=$PRIMARY" >> "$GITHUB_OUTPUT"
 
       - name: Publish to Modrinth and CurseForge
-        uses: ehshit/ehmc-publish-action@v1.0.0
+        uses: ehshit/ehmc-publish-action@v1.1.0
         with:
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
           modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
@@ -354,7 +354,7 @@ jobs:
 
       - name: Publish to GitHub Releases
         if: steps.rel.outputs.exists == 'false'
-        uses: ehshit/ehmc-publish-action@v1.0.0
+        uses: ehshit/ehmc-publish-action@v1.1.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           github-tag: v${{ needs.prepare.outputs.version }}
